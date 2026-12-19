@@ -1,18 +1,40 @@
 import { FaInfoCircle, FaMoon, FaSun } from "react-icons/fa";
 import { FaXmark } from "react-icons/fa6";
-import React, { useState } from 'react';
-import {HashLink} from "react-router-hash-link";
+import { useState } from 'react';
+import { Link, useMatchRoute, type LinkProps } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { youtubeAvailableQuery } from "../api/queries";
+import { useUi } from "../lib/ui";
 
 
-const NavbarLink = ({dark, strikethrough, text}) => (
+interface NavbarLinkProps {
+    to: LinkProps['to']
+    text: string
+}
+
+// Page link: struck through when it is the current page, underlined otherwise
+const NavbarLink = ({to, text}: NavbarLinkProps) => {
+    const {dark} = useUi()
+    return (
+        <Link to={to} activeOptions={{exact: true}}>
+            {({isActive}) => <NavbarLinkText dark={dark} strikethrough={isActive} text={text}/>}
+        </Link>
+    )
+}
+
+const NavbarLinkText = ({dark, strikethrough, text}: {dark: boolean, strikethrough: boolean, text: string}) => (
     <div className={dark? "text-xl text-dark-surface-on": "text-xl text-surface-on"}>
         <p className={strikethrough? "line-through": "hidden"}>{text}</p>
         <p className={!strikethrough? "underline": "hidden"}>{text}</p>
     </div>
 )
 
-const Navbar = ({dark, page, displayYouTube, toggleDark}) => {
+const Navbar = () => {
+    const {dark, toggleDark} = useUi()
     const [displayInfo, setDisplayInfo] = useState(false);
+    const {data: youtubeAvailable = false} = useQuery(youtubeAvailableQuery)
+    const onYouTubePage = useMatchRoute()({to: "/yt"}) !== false
+    const displayYouTube = youtubeAvailable || onYouTubePage
 
     return (
     <div>
@@ -50,16 +72,10 @@ const Navbar = ({dark, page, displayYouTube, toggleDark}) => {
             </button>
 
             {/* Page Links */}
-            <HashLink to="/"><NavbarLink dark={dark} strikethrough={page === "Home"}
-                                         text={"Remote"}></NavbarLink></HashLink>
-            <HashLink to="/library"><NavbarLink dark={dark} strikethrough={page === "Library"}
-                                                text={"Library"}></NavbarLink></HashLink>
-            <div className={displayYouTube ? "" : "hidden"}>
-                <HashLink to="/yt"><NavbarLink dark={dark} strikethrough={page === "Yt"}
-                                               text={"YouTube"}></NavbarLink></HashLink>
-            </div>
-            <HashLink to="/scan"><NavbarLink dark={dark} strikethrough={page === "Scan"}
-                                                text={"Scanner"}></NavbarLink></HashLink>
+            <NavbarLink to="/" text={"Remote"}/>
+            <NavbarLink to="/library" text={"Library"}/>
+            {displayYouTube && <NavbarLink to="/yt" text={"YouTube"}/>}
+            <NavbarLink to="/scan" text={"Scanner"}/>
         </div>
     </div>
     )

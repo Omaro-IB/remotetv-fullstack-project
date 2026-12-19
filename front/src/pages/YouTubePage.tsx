@@ -1,20 +1,18 @@
-import React, {useState} from "react";
-import services from "../services.js";
-import {useNavigate} from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { usePlayYouTube } from "../api/mutations";
+import { useUi } from "../lib/ui";
 
 
-const YouTubePage = ({dark, displayMessage}) => {
+const YouTubePage = () => {
+    const {dark} = useUi()
     const [url, setUrl] = useState('');
-    const [displayLoading, setDisplayLoading] = useState(false)
     const navigate = useNavigate()
+    const playYouTube = usePlayYouTube()
+    // Stay in the loading state after success too, until the redirect happens
+    const displayLoading = playYouTube.isPending || playYouTube.isSuccess
 
-    const onSubmitClick = () => {
-        setDisplayLoading(true)
-        services.playYouTube(url).then(() => navigate("/")).catch(() => {
-            displayMessage("Error playing YouTube video", 2000)
-            setDisplayLoading(false)
-        })
-    }
+    const onSubmitClick = () => playYouTube.mutate(url, {onSuccess: () => void navigate({to: "/"})})
 
     return (
         <div className={dark ? "text-dark-surface-on" : "text-surface-on"}>
