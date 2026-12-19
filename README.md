@@ -4,21 +4,32 @@ Alternative Smart TV built on MPV, React, and NodeJS
 
 ## Documentation
 ### Install
-1. Ensure you have installed: [mpv](https://mpv.io/installation/) and node (recommend using [node version manager](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating))
-2. Run the following commands to clone the repository and install node dependencies
+1. Ensure you have installed: [mpv](https://mpv.io/installation/) and node 20+ (recommend using [node version manager](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating))
+2. Run the following commands to clone the repository, install dependencies, and build everything
 ```bash
 git clone https://github.com/Omaro-IB/remotetv-fullstack-project/
-cd remotetv-fullstack-project/front/ && npm install && npm run build
-cd ../back && npm install
+cd remotetv-fullstack-project/
+npm install && npm run build
 ```
 3. Done!
 
+The repository is an npm workspace written in TypeScript:
+- `shared/`: library/API types and [Zod](https://zod.dev) schemas used by both sides
+- `back/`: Express + MPV backend (compiled to `back/dist/`)
+- `front/`: React frontend using [TanStack Router](https://tanstack.com/router) and [TanStack Query](https://tanstack.com/query)
+
 ### Usage
-1. In `remotetv-fullstack-project/front/`, run `npm run preview -- --host` or `npm run preview -- --host --port 80` (requires admin)
-2. In `remotetv-fullstack-project/back/`, run `node index.js [--collection path/to/directory/] [--single path/to/directory] [--library path/to/json] [--ytdl /path/to/yt-dlp] [--...]`
+1. In `remotetv-fullstack-project/`, run `npm run start:front` (equivalent to `npm run preview -w front -- --host`; add `-- --port 80` for port 80, requires admin)
+2. In `remotetv-fullstack-project/`, run `npm run start:back -- [--collection path/to/directory/] [--single path/to/directory] [--library path/to/json] [--ytdl /path/to/yt-dlp] [--...]` (or `node back/dist/index.js ...`)
 	  - Note that you may specify multiple `--collection`, `--single`, or `--library`
       - The `--ytdl` option allows you to specify the path to your [yt-dlp](https://github.com/yt-dlp/yt-dlp) binary to access YouTube videos
 3. Visit one of the links shown in step 1. Ensure your firewall is not blocking port 4173 (or 80 if specified) or port 8945.
+
+### Development
+- `npm run typecheck`: type-check all packages
+- `npm run dev -w front`: frontend dev server on port 8080 (regenerates `front/src/routeTree.gen.ts` from `front/src/routes/`)
+- `npm run dev -w back`: recompile the backend on change (then run `node back/dist/index.js ...`)
+- `npm test -w shared`: schema tests
 
 ### Library JSON file format
 JSON library files may be specified with the `--library` option to manually specify (as opposed to relying on automatic file scanning) files, their metadata, and type.
@@ -32,6 +43,7 @@ An `item` is specified as:
   "img": String: valid path to image file (optional),
   "sub": String: valid path to subtitle or lyrics file (optional),
   "text": String: any details or description (optional),
+  "episode_name": String: name of the episode (optional),
   "release": Number: release date (optional),
   "quality": String: quality of the media (optional),
   "language": String: language of the media (optional)
