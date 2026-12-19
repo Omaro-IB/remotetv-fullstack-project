@@ -1,14 +1,17 @@
-import {useEffect, useState} from "react";
-import services from "../services.js";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useRescan } from "../api/mutations";
+import { scanStatusQuery } from "../api/queries";
+import { useErrorMessage, useUi } from "../lib/ui";
 import { MdError, MdWarning } from "react-icons/md";
 
 
-const TextHighlighter = ({ dark, text, color }) => {
+const TextHighlighter = ({ dark, text, color }: {dark: boolean, text: string, color: "error" | "warning"}) => {
     const first = text.split(']:', 1) + ']:'
     const second = text.substring(first.length)
-    let firstStyle
-    if (color === "error") {firstStyle = dark ? "text-dark-surface bg-error" : "bg-error"}
-    if (color === "warning") {firstStyle = dark ? "text-dark-surface bg-warning" : "bg-warning"}
+    const firstStyle = color === "error"
+        ? (dark ? "text-dark-surface bg-error" : "bg-error")
+        : (dark ? "text-dark-surface bg-warning" : "bg-warning")
     return (
         <p>
             <strong className={firstStyle}>{first}</strong>
@@ -18,31 +21,17 @@ const TextHighlighter = ({ dark, text, color }) => {
 }
 
 
-const ScanPage = ({dark, displayMessage}) => {
-    const [scanErrors, setScanErrors] = useState([]);
-    const [scanWarnings, setScanWarnings] = useState([]);
+const ScanPage = () => {
+    const {dark} = useUi()
+    const {data, isError, error} = useQuery(scanStatusQuery)
+    useErrorMessage(isError, "Error getting scanner status from server")
+    if (isError) console.log(error)
+    const scanErrors = data?.errors ?? []
+    const scanWarnings = data?.warnings ?? []
+
+    const rescan = useRescan()
     const [scanCount, setScanCount] = useState(0);
-
-    const refreshStatus = () => {
-        services.scannerStatus().then(status => {
-            setScanErrors(status.data.errors)
-            setScanWarnings(status.data.warnings)
-        }).catch(err => {
-            console.log(err)
-            displayMessage("Error getting scanner status from server", -1)
-        })
-    }
-    useEffect(refreshStatus, [])
-
-    const onRescanClick = () => {
-        services.rescanScanner().then(_ => {
-            setScanCount(scanCount + 1)
-            refreshStatus()
-        }).catch(err => {
-            console.log(err)
-            displayMessage("Error rescaning", -1)
-        })
-    }
+    const onRescanClick = () => rescan.mutate(undefined, {onSuccess: () => setScanCount(c => c + 1)})
 
     return (
         <div className={dark ? "text-dark-surface-on" : "text-surface-on"}>

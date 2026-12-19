@@ -1,40 +1,66 @@
 import { FaCalendarAlt, FaSearch } from "react-icons/fa";
 import { LuSettings2 } from "react-icons/lu";
 import { IoLanguageSharp } from "react-icons/io5";
-import services from "../services.js"
-import React, { useEffect, useState } from 'react';
-import {useNavigate} from "react-router-dom";
+import { useState } from 'react';
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { FaXmark } from "react-icons/fa6";
-import {Accordion, AccordionDetails, AccordionSummary} from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary } from "@mui/material";
 import { MdExpandMore, MdOutlineSubtitles } from "react-icons/md";
+import { isCollection, type Collection, type Item, type LibraryEntry } from "@remotetv/shared/client";
+import { getImgUrl } from "../api/client";
+import { usePlayById } from "../api/mutations";
+import { libraryQuery } from "../api/queries";
+import { formatEpisodeString, parseMediaFilename } from "../lib/format";
+import { useErrorMessage, useUi } from "../lib/ui";
 
 
-const LibraryPage = ({dark, displayMessage}) => {
+/** Card metadata for a library entry (collections use their global info, falling back to the first item). */
+const describeEntry = (media: LibraryEntry, mediaIndex: number) => {
+    if (isCollection(media)) {
+        const first = media.items[0]?.[0]
+        return {
+            image: media.global_img !== undefined ? `url(${getImgUrl(mediaIndex)})` : (first?.img === undefined ? undefined : `url(${getImgUrl(mediaIndex, 0, 0)})`),
+            release: media.global_release || first?.release,
+            quality: media.global_quality || first?.quality,
+            language: media.global_language || first?.language,
+            details: media.global_text || first?.text,
+            hasSub: first?.sub !== undefined,
+        }
+    }
+    return {
+        image: media.item.img === undefined ? undefined : `url(${getImgUrl(mediaIndex)})`,
+        release: media.item.release,
+        quality: media.item.quality,
+        language: media.item.language,
+        details: media.item.text,
+        hasSub: media.item.sub !== undefined,
+    }
+}
+
+
+const LibraryPage = () => {
+    const {dark} = useUi()
     const navigate = useNavigate()
-    const [lib, setLib] = useState([])
-    const [collection, setCollection] = useState(undefined)
-    const [ID, setID] = useState(-1)
+    const {data: lib = [], isError} = useQuery(libraryQuery)
+    useErrorMessage(isError, "Error getting library data from server")
+    const playById = usePlayById()
+    const [selected, setSelected] = useState<{collection: Collection, id: number} | undefined>(undefined)
     const [filter, setFilter] = useState('')
+    const collection = selected?.collection
 
+    const play = (id: string) => playById.mutate(id, {onSuccess: () => void navigate({to: "/"})})
 
-    function group_to_divlist(group, group_index) {
-        let divlist = []
-        for (let i = 0; i < group.length; i++) {
-            const onClickFun = () => services.playByID(`${ID},${group_index},${i}`).then(() => navigate("/")).catch(() => displayMessage("Error playing this media", 2000))
-            divlist.push(<button className={group[i].text === undefined ? (dark ? "bg-dark-primary text-dark-primary-on border-b-2 border-dark-primary-on p-2 col-span-3" : "bg-primary text-primary-on border-b-2 border-primary-on p-2 col-span-3") : (dark ? "bg-dark-primary text-dark-primary-on border-b-2 border-dark-primary-on p-2" : "bg-primary text-primary-on border-b-2 border-primary-on p-2")} key={`${i}-0`} onClick={onClickFun}>{`${services.formatEpisodeString(collection.item_labels[group_index][i], group[i].episode_name)}`}</button>)
-            if (group[i].text !== undefined) {divlist.push(<button key={`${i}-1`} className={group[i].text === undefined ? "bg-dark-primary border-b-2 border-dark-primary-on col-span-2" : "text-left col-span-2 p-2"} onClick={onClickFun}>{group[i].text}</button>)}
+    function group_to_divlist(group: Item[], group_index: number) {
+        if (selected === undefined) return []
+        const divlist = []
+        for (const [i, item] of group.entries()) {
+            const onClickFun = () => play(`${selected.id},${group_index},${i}`)
+            divlist.push(<button className={item.text === undefined ? (dark ? "bg-dark-primary text-dark-primary-on border-b-2 border-dark-primary-on p-2 col-span-3" : "bg-primary text-primary-on border-b-2 border-primary-on p-2 col-span-3") : (dark ? "bg-dark-primary text-dark-primary-on border-b-2 border-dark-primary-on p-2" : "bg-primary text-primary-on border-b-2 border-primary-on p-2")} key={`${i}-0`} onClick={onClickFun}>{formatEpisodeString(selected.collection.item_labels[group_index]?.[i] ?? "", item.episode_name)}</button>)
+            if (item.text !== undefined) {divlist.push(<button key={`${i}-1`} className={"text-left col-span-2 p-2"} onClick={onClickFun}>{item.text}</button>)}
         }
         return divlist
     }
-
-
-    // Refresh data
-    const refreshData = () => {
-        services.getLibrary().then(data => {
-            setLib(data)
-        }).catch(() => displayMessage("Error getting library data from server", -1))
-    }
-    useEffect(refreshData, []);  // refresh on first render
 
     return (
         <div>
@@ -49,35 +75,16 @@ const LibraryPage = ({dark, displayMessage}) => {
                 {(lib.length === 0) ? (<div className={dark ? "text-dark-surface-on" : "text-surface-on"}>
                     Nothing here yet.
                 </div>) : lib.map((media, mediaIndex) => {
-                    // Media must have name
-                    if (media.name === undefined) {return <div></div>}
-                    const parsedName = services.parseMediaFilename(media.name)
-                    const name = parsedName["name"]
+                    const parsedName = parseMediaFilename(media.name)
+                    const name = parsedName.name
 
                     // If filter is active, only display if matching filter
-                    if (filter !== '' && !(name.toLowerCase().includes(filter.toLowerCase()))) {return <div></div>}
+                    if (filter !== '' && !(name.toLowerCase().includes(filter.toLowerCase()))) {return null}
 
-                    // Metadata depending on collection (use first group/item) or single
-                    let image; let release; let quality; let language; let details; let hasSub
-                    if ('items' in media) {  // collection
-                        image = media.global_img === undefined ? ((media.items[0][0].img === undefined) ? undefined : `url(${services.getImgUrl(mediaIndex, 0, 0)})`) : `url(${services.getImgUrl(mediaIndex)})`
-                        release = media.global_release || media.items[0][0].release
-                        quality = media.global_quality || media.items[0][0].quality
-                        language = media.global_language || media.items[0][0].language
-                        details = media.global_text || media.items[0][0].text
-                        hasSub = media.items[0][0].sub !== undefined
-                    } else { // single
-                        image = (media.item.img === undefined) ? undefined : `url(${services.getImgUrl(mediaIndex)})`
-                        release = media.item.release
-                        quality = media.item.quality
-                        language = media.item.language
-                        details = media.item.text
-                        hasSub = media.item.sub !== undefined
-                    }
-
-                    // Get more info from filename
-                    if (release === undefined) {release = parsedName["release"]}
-                    if (quality === undefined) {quality = parsedName["quality"]}
+                    // Metadata depending on collection (use first group/item) or single, with more info from filename
+                    const {image, language, details, hasSub, ...meta} = describeEntry(media, mediaIndex)
+                    const release = meta.release ?? parsedName.release
+                    const quality = meta.quality ?? parsedName.quality
 
                     const box_style = `flex flex-col my-3 sm:mx-4 bg-cover bg-center bg-no-repeat w-[90%] sm:w-1/5 shadow-2xl ${dark ? "shadow-dark-shadow" : ""} rounded`
 
@@ -115,12 +122,12 @@ const LibraryPage = ({dark, displayMessage}) => {
                         {/* Button for single (play) or collection (select to play) */}
                         <div className={"h-fit w-full mt-auto mb-2 pr-5"}>
                             <button onClick={
-                                    ('items' in media) ?
-                                    (() => {setCollection(media); setID(mediaIndex)}) :
-                                    (() => services.playByID(`${mediaIndex}`).then(() => navigate("/")).catch(() => displayMessage("Error playing this media", 2000)))}
+                                    isCollection(media) ?
+                                    (() => setSelected({collection: media, id: mediaIndex})) :
+                                    (() => play(`${mediaIndex}`))}
                                     className={dark ? "bg-dark-primary-container w-fit my-2 p-3 text-lg text-dark-primary-container-on rounded drop-shadow-2xl" : "bg-primary-container w-fit my-2 p-3 text-lg text-primary-container-on rounded drop-shadow-2xl"}>
-                                <p className={!('items' in media) ? "hidden" : ""}>Select to play</p>
-                                <p className={('items' in media) ? "hidden" : ""}>Play from Start</p>
+                                <p className={!isCollection(media) ? "hidden" : ""}>Select to play</p>
+                                <p className={isCollection(media) ? "hidden" : ""}>Play from Start</p>
                             </button>
                         </div>
                     </div>
@@ -133,7 +140,7 @@ const LibraryPage = ({dark, displayMessage}) => {
                 <div className={dark ? "sticky top-10 mx-auto bg-dark-surface p-5 rounded-lg shadow-2xl shadow-dark-shadow w-5/6 sm:w-1/3 min-h-20 max-h-[90vh] h-fit overflow-auto" : "sticky top-10 mx-auto bg-surface p-5 rounded-lg shadow-2xl w-5/6 sm:w-1/3 min-h-20 max-h-[90vh] h-fit overflow-auto"}>
                     {/* Close selector */}
                     <div className={"w-7 h-7 mb-5"}>
-                        <button onClick={() => setCollection(undefined)}>
+                        <button onClick={() => setSelected(undefined)}>
                             <FaXmark className={dark ? "fill-dark-primary w-7 h-7" : "fill-primary w-7 h-7"}/>
                         </button>
                     </div>
