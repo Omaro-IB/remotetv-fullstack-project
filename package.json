@@ -1,0 +1,21 @@
+{
+  "name": "remotetv",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "back",
+    "front"
+  ],
+  "scripts": {
+    "postinstall": "patch-package && npm run build -w shared",
+    "build": "npm run build -w shared && npm run build -w back && npm run build -w front",
+    "typecheck": "npm run build -w shared && npm run typecheck -w back && npm run typecheck -w front",
+    "start:back": "npm start -w back --",
+    "start:front": "npm run preview -w front -- --host"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.0",
+    "typescript": "^5.9.3"
+  }
+}
