@@ -12,19 +12,22 @@ export const queryKeys = {
 export const libraryQuery = queryOptions({
     queryKey: queryKeys.library,
     queryFn: () => getJson<Library>('/ls'),
+    // Only changes on rescan (which invalidates it); avoids refetching on every visit/preload
+    staleTime: 60_000,
 })
 
 export const statusQuery = queryOptions({
     queryKey: queryKeys.status,
     queryFn: () => getJson<Status>('/status'),
     // Poll so changes made from other devices show up
-    refetchInterval: 5000,
+    refetchInterval: 60_000,
     retry: 1,
 })
 
 export const scanStatusQuery = queryOptions({
     queryKey: queryKeys.scanStatus,
     queryFn: () => getJson<ScanStatus>('/scanstatus'),
+    staleTime: 60_000,
 })
 
 /** Whether the backend was started with --ytdl, probed via GET /ytdl/0. */

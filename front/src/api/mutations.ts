@@ -1,7 +1,7 @@
-import { isPlaying, type PlayingStatus, type Status } from '@remotetv/shared/client'
+import { isPlaying, type Library, type PlayingStatus, type Status } from '@remotetv/shared/client'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useUi } from '../lib/ui'
-import { getCommand, loadWithInit, parseYouTubeId } from './client'
+import { getCommand, getJson, loadWithInit, parseYouTubeId } from './client'
 import { queryKeys, statusQuery } from './queries'
 
 const ERROR_MS = 2000
@@ -131,9 +131,10 @@ export const useRescan = () => {
     const queryClient = useQueryClient()
     const { displayMessage } = useUi()
     return useMutation({
-        mutationFn: () => getCommand('/rescan'),
-        onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({ queryKey: queryKeys.library }),
+        // /rescan responds with the new library, so it goes straight into the cache
+        mutationFn: () => getJson<Library>('/rescan'),
+        onSuccess: library => Promise.all([
+            queryClient.setQueryData(queryKeys.library, library),
             queryClient.invalidateQueries({ queryKey: queryKeys.scanStatus }),
             queryClient.invalidateQueries({ queryKey: queryKeys.status }),
         ]),
