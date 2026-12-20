@@ -1,5 +1,5 @@
-import type { Library, ScanStatus, Status } from '@remotetv/shared/client'
-import { queryOptions } from '@tanstack/react-query'
+import type { LibraryPage, ScanStatus, Status } from '@remotetv/shared/client'
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { getJson, getCommand, isApiError } from './client'
 
 export const queryKeys = {
@@ -9,9 +9,14 @@ export const queryKeys = {
     youtubeAvailable: ['youtubeAvailable'] as const,
 }
 
-export const libraryQuery = queryOptions({
-    queryKey: queryKeys.library,
-    queryFn: () => getJson<Library>('/ls'),
+/** Library entries matching `q`, fetched one page (LIBRARY_PAGE_SIZE entries) at a time. */
+export const libraryQuery = (q: string) => infiniteQueryOptions({
+    queryKey: [...queryKeys.library, q] as const,
+    queryFn: ({ pageParam }) => getJson<LibraryPage>(`/ls?page=${pageParam}&q=${encodeURIComponent(q)}`),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage: LibraryPage) => lastPage.next_page ?? undefined,
+    // Keep showing the previous search's results while a new search loads
+    placeholderData: keepPreviousData,
     // Only changes on rescan (which invalidates it); avoids refetching on every visit/preload
     staleTime: 60_000,
 })

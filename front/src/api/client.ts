@@ -28,9 +28,11 @@ export const getCommand = async (path: string): Promise<void> => {
     await request(path)
 }
 
-/** URL of a single's image / collection's global image (one index), or of a collection item's image (three). */
-export const getImgUrl = (i0: number, i1?: number, i2?: number) =>
-    i1 === undefined || i2 === undefined ? `${baseUrl}/image/${i0}` : `${baseUrl}/image/${i0}/${i1}/${i2}`
+/** URL of an item's image (a single's item or an item in a collection), by item id. */
+export const itemImgUrl = (itemId: number) => `${baseUrl}/image/item/${itemId}`
+
+/** URL of a collection's global image, by collection id. */
+export const collectionImgUrl = (collectionId: number) => `${baseUrl}/image/collection/${collectionId}`
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 

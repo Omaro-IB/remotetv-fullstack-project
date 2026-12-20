@@ -1,4 +1,4 @@
-import { isPlaying, type Library, type PlayingStatus, type Status } from '@remotetv/shared/client'
+import { isPlaying, type PlayingStatus, type ScanStatus, type Status } from '@remotetv/shared/client'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useUi } from '../lib/ui'
 import { getCommand, getJson, loadWithInit, parseYouTubeId } from './client'
@@ -19,12 +19,12 @@ const refreshStatusSoon = (queryClient: QueryClient) => {
 /** Fetch a fresh status (used before relative commands so they act on MPV's real position). */
 const freshStatus = (queryClient: QueryClient) => queryClient.fetchQuery({ ...statusQuery, staleTime: 0 })
 
-/** Play a library entry: "<index>" for a single or "<index>,<group>,<item>" for a collection item. */
+/** Play an item (a single's item or an item in a collection) by its item id. */
 export const usePlayById = () => {
     const queryClient = useQueryClient()
     const { displayMessage } = useUi()
     return useMutation({
-        mutationFn: (id: string) => loadWithInit(`/load/${id}`),
+        mutationFn: (itemId: number) => loadWithInit(`/load/${itemId}`),
         onSuccess: () => refreshStatusSoon(queryClient),
         onError: () => displayMessage('Error playing this media', ERROR_MS),
     })
@@ -131,13 +131,15 @@ export const useRescan = () => {
     const queryClient = useQueryClient()
     const { displayMessage } = useUi()
     return useMutation({
-        // /rescan responds with the new library, so it goes straight into the cache
-        mutationFn: () => getJson<Library>('/rescan'),
-        onSuccess: library => Promise.all([
-            queryClient.setQueryData(queryKeys.library, library),
-            queryClient.invalidateQueries({ queryKey: queryKeys.scanStatus }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.status }),
-        ]),
+        // /rescan responds with the new scan status; ids are reassigned, so every library page is refetched
+        mutationFn: () => getJson<ScanStatus>('/rescan'),
+        onSuccess: scanStatus => {
+            queryClient.setQueryData(queryKeys.scanStatus, scanStatus)
+            return Promise.all([
+                queryClient.invalidateQueries({ queryKey: queryKeys.library }),
+                queryClient.invalidateQueries({ queryKey: queryKeys.status }),
+            ])
+        },
         onError: error => {
             console.log(error)
             displayMessage('Error rescaning', -1)

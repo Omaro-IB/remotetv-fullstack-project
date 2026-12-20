@@ -3,6 +3,6 @@ import { libraryQuery } from '../api/queries'
 import LibraryPage from '../pages/LibraryPage'
 
 export const Route = createFileRoute('/library')({
-    loader: ({ context }) => void context.queryClient.prefetchQuery(libraryQuery),
+    loader: ({ context }) => void context.queryClient.prefetchInfiniteQuery(libraryQuery('')),
     component: LibraryPage,
 })

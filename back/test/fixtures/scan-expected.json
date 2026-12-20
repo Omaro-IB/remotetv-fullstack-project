@@ -1,0 +1,297 @@
+{
+  "library": [
+    {
+      "name": "Manual",
+      "item": {
+        "path": "<root>/movies/F/f.mkv",
+        "img": "<root>/movies/A/A (2001) [1080p].jpg"
+      }
+    },
+    {
+      "name": "ManualC",
+      "items": [
+        [
+          {
+            "path": "<root>/movies/F/f.mkv"
+          }
+        ]
+      ],
+      "group_labels": [
+        "G"
+      ],
+      "item_labels": [
+        [
+          "f"
+        ]
+      ]
+    },
+    {
+      "name": "Flat",
+      "items": [
+        [
+          {
+            "path": "<root>/tv/Flat/e01.mkv",
+            "img": "<root>/tv/Flat/e01.jpg",
+            "sub": "<root>/tv/Flat/e01.srt",
+            "text": "one",
+            "episode_name": "One",
+            "release": 2001,
+            "quality": "720p",
+            "language": "en"
+          },
+          {
+            "path": "<root>/tv/Flat/e02.MKV",
+            "img": "<root>/tv/Flat/e01.jpg",
+            "sub": "<root>/tv/Flat/e01.srt"
+          }
+        ]
+      ],
+      "group_labels": [
+        "Flat"
+      ],
+      "item_labels": [
+        [
+          "e01.mkv",
+          "e02.MKV"
+        ]
+      ],
+      "global_img": "<root>/tv/Flat/global.jpg",
+      "global_text": "Flat show",
+      "global_release": 1999
+    },
+    {
+      "name": "Linked",
+      "items": [
+        [
+          {
+            "path": "<root>/tv/Linked/link/e01.mkv",
+            "img": "<root>/tv/Linked/link/e01.jpg"
+          },
+          {
+            "path": "<root>/tv/Linked/link/e02.mkv",
+            "img": "<root>/tv/Linked/link/e01.jpg"
+          }
+        ],
+        [
+          {
+            "path": "<root>/tv/Linked/real/e01.mkv",
+            "img": "<root>/tv/Linked/real/e01.jpg"
+          },
+          {
+            "path": "<root>/tv/Linked/real/e02.mkv",
+            "img": "<root>/tv/Linked/real/e01.jpg"
+          }
+        ]
+      ],
+      "group_labels": [
+        "link",
+        "real"
+      ],
+      "item_labels": [
+        [
+          "e01.mkv",
+          "e02.mkv"
+        ],
+        [
+          "e01.mkv",
+          "e02.mkv"
+        ]
+      ]
+    },
+    {
+      "name": "Mixed",
+      "items": [
+        [
+          {
+            "path": "<root>/tv/Mixed/pilot.mkv",
+            "img": "<root>/tv/Mixed/poster.jpg"
+          }
+        ],
+        [
+          {
+            "path": "<root>/tv/Mixed/s01/e01.mkv"
+          },
+          {
+            "path": "<root>/tv/Mixed/s01/e02.mkv"
+          }
+        ],
+        [
+          {
+            "path": "<root>/tv/Mixed/special/x.mkv"
+          }
+        ]
+      ],
+      "group_labels": [
+        "Mixed",
+        "Season 1",
+        "special"
+      ],
+      "item_labels": [
+        [
+          "pilot.mkv"
+        ],
+        [
+          "e01.mkv",
+          "e02.mkv"
+        ],
+        [
+          "x.mkv"
+        ]
+      ],
+      "global_img": "<root>/tv/Mixed/poster.jpg",
+      "global_quality": "4k"
+    },
+    {
+      "name": "Mixed2",
+      "items": [
+        [
+          {
+            "path": "<root>/tv/Mixed2/pilot.mkv",
+            "img": "<root>/tv/Mixed2/a.jpg"
+          }
+        ]
+      ],
+      "group_labels": [
+        "Mixed2"
+      ],
+      "item_labels": [
+        [
+          "pilot.mkv"
+        ]
+      ]
+    },
+    {
+      "name": "OnePer",
+      "items": [
+        [
+          {
+            "path": "<root>/tv/OnePer/ep1/ep1.mkv"
+          },
+          {
+            "path": "<root>/tv/OnePer/ep2/ep2.mkv",
+            "img": "<root>/tv/OnePer/ep2/ep2.png"
+          },
+          {
+            "path": "<root>/tv/OnePer/ep3/deep/ep3.avi"
+          }
+        ]
+      ],
+      "group_labels": [
+        "OnePer"
+      ],
+      "item_labels": [
+        [
+          "ep1.mkv",
+          "ep2.mkv",
+          "ep3.avi"
+        ]
+      ]
+    },
+    {
+      "name": "Seasons",
+      "items": [
+        [
+          {
+            "path": "<root>/tv/Seasons/.hidden/e99.mkv"
+          }
+        ],
+        [
+          {
+            "path": "<root>/tv/Seasons/s01/e01.mkv",
+            "img": "<root>/tv/Seasons/s01/art/cover.png"
+          },
+          {
+            "path": "<root>/tv/Seasons/s01/e02.mkv",
+            "img": "<root>/tv/Seasons/s01/art/cover.png"
+          }
+        ],
+        [
+          {
+            "path": "<root>/tv/Seasons/s02/e01.mp4",
+            "sub": "<root>/tv/Seasons/s02/subs/eng.vtt"
+          },
+          {
+            "path": "<root>/tv/Seasons/s02/e02.mp4",
+            "sub": "<root>/tv/Seasons/s02/subs/eng.vtt"
+          }
+        ]
+      ],
+      "group_labels": [
+        ".hidden",
+        "Season 1",
+        "Season 2"
+      ],
+      "item_labels": [
+        [
+          "e99.mkv"
+        ],
+        [
+          "e01.mkv",
+          "e02.mkv"
+        ],
+        [
+          "e01.mp4",
+          "e02.mp4"
+        ]
+      ],
+      "global_img": "<root>/tv/Seasons/poster.jpg",
+      "global_text": "seasons"
+    },
+    {
+      "name": ".e.mkv",
+      "item": {
+        "path": "<root>/movies/.e.mkv",
+        "img": "<root>/movies/A/A (2001) [1080p].jpg",
+        "sub": "<root>/movies/B/sub/z.ass"
+      }
+    },
+    {
+      "name": "A (2001) [1080p].mkv",
+      "item": {
+        "path": "<root>/movies/A/A (2001) [1080p].mkv",
+        "img": "<root>/movies/A/A (2001) [1080p].jpg",
+        "release": 2001
+      }
+    },
+    {
+      "name": "b.mp4",
+      "item": {
+        "path": "<root>/movies/B/b.mp4",
+        "img": "<root>/movies/B/x.png",
+        "sub": "<root>/movies/B/sub/z.ass"
+      }
+    },
+    {
+      "name": "c.webm",
+      "item": {
+        "path": "<root>/movies/C/deeper/c.webm"
+      }
+    },
+    {
+      "name": "f.mkv",
+      "item": {
+        "path": "<root>/movies/F/f.mkv",
+        "sub": "<root>/movies/F/f.lrc"
+      }
+    }
+  ],
+  "warnings": [
+    "[collection: <root>/tv/Flat]: ambiguous global image file, found <root>/tv/Flat/global.jpg,<root>/tv/Flat/global.png",
+    "[collection: <root>/tv/Flat]: <root>/tv/Flat/e02.MKV ambiguous image, found <root>/tv/Flat/e01.jpg,<root>/tv/Flat/global.jpg,<root>/tv/Flat/global.png",
+    "[collection: <root>/tv/Flat]: <root>/tv/Flat/e02.mediainfo failed to parse as JSON",
+    "[collection: <root>/tv/Mixed2]: <root>/tv/Mixed2/pilot.mkv ambiguous image, found <root>/tv/Mixed2/a.jpg,<root>/tv/Mixed2/b.jpg",
+    "[collection: <root>/tv/Seasons]: ambiguous global mediainfo file, found <root>/tv/Seasons/info.mediainfo,<root>/tv/Seasons/other.mediainfo",
+    "[collection: <root>/tv/Seasons]: <root>/tv/Seasons/s01/e01.mkv ambiguous image, found <root>/tv/Seasons/s01/art/cover.png,<root>/tv/Seasons/s01/art/other.webp",
+    "[collection: <root>/tv/Seasons]: <root>/tv/Seasons/s01/e02.mkv ambiguous image, found <root>/tv/Seasons/s01/art/cover.png,<root>/tv/Seasons/s01/art/other.webp",
+    "[single: <root>/movies]: <root>/movies/.e.mkv ambiguous image, found <root>/movies/A/A (2001) [1080p].jpg,<root>/movies/B/x.png,<root>/movies/B/y.png",
+    "[single: <root>/movies]: <root>/movies/.e.mkv ambiguous subtitle, found <root>/movies/B/sub/z.ass,<root>/movies/F/f.lrc",
+    "[single: <root>/movies]: <root>/movies/B/b.mp4 ambiguous image, found <root>/movies/B/x.png,<root>/movies/B/y.png"
+  ],
+  "errors": [
+    "[library <root>/badlib.json]: not formatted in correct library JSON format (error code 1)",
+    "[collection <root>/tv/DirCompanion]: error creating collection object from this directory (error code 5)",
+    "[collection <root>/tv/DirGlobal]: error creating collection object from this directory (error code 5)",
+    "[collection: <root>/tv/Empty]: no compatible media found in this directory (error code 4)",
+    "[collection: <root>/tv/EmptyDirs]: no compatible media found in this directory (error code 4)"
+  ]
+}

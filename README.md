@@ -4,7 +4,7 @@ Alternative Smart TV built on MPV, React, and NodeJS
 
 ## Documentation
 ### Install
-1. Ensure you have installed: [mpv](https://mpv.io/installation/) and node 20+ (recommend using [node version manager](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating))
+1. Ensure you have installed: [mpv](https://mpv.io/installation/) and node 22.13+ (the backend uses the built-in `node:sqlite` module) (recommend using [node version manager](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating))
 2. Run the following commands to clone the repository, install dependencies, and build everything
 ```bash
 git clone https://github.com/Omaro-IB/remotetv-fullstack-project/
@@ -15,7 +15,7 @@ npm install && npm run build
 
 The repository is an npm workspace written in TypeScript:
 - `shared/`: library/API types and [Zod](https://zod.dev) schemas used by both sides
-- `back/`: Express + MPV backend (compiled to `back/dist/`)
+- `back/`: Express + MPV backend (compiled to `back/dist/`). The scanned library is stored in an in-memory SQLite database and served paginated by `GET /ls?page=N&q=search` (100 entries per page)
 - `front/`: React frontend using [TanStack Router](https://tanstack.com/router) and [TanStack Query](https://tanstack.com/query)
 
 ### Usage
@@ -30,6 +30,7 @@ The repository is an npm workspace written in TypeScript:
 - `npm run dev -w front`: frontend dev server on port 8080 (regenerates `front/src/routeTree.gen.ts` from `front/src/routes/`)
 - `npm run dev -w back`: recompile the backend on change (then run `node back/dist/index.js ...`)
 - `npm test -w shared`: schema tests
+- `npm test -w back`: library database tests
 
 ### Library JSON file format
 JSON library files may be specified with the `--library` option to manually specify (as opposed to relying on automatic file scanning) files, their metadata, and type.

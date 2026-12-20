@@ -1,6 +1,7 @@
-import { isCollection, type Library, type PlayingStatus, type Status } from '@remotetv/shared'
+import type { Status } from '@remotetv/shared'
 import type NodeMpv from 'node-mpv'
 import path from 'node:path'
+import type { PlayingLocation } from './db.js'
 
 interface TrackListEntry {
     type?: string
@@ -14,23 +15,8 @@ export const mpvErrcode = (error: unknown): number | undefined =>
 
 const YOUTUBE_PREFIX = 'https://www.youtube.com/watch?v'
 
-/** Locate a media path within the library. */
-const findInLibrary = (library: Library, media_path: string): Pick<PlayingStatus, 'playing' | 'id' | 'group' | 'item'> | undefined => {
-    for (const [id, media] of library.entries()) {
-        if (isCollection(media)) {
-            for (const [group, items] of media.items.entries()) {
-                const item = items.findIndex(it => it.path === media_path)
-                if (item !== -1) return { playing: media, id, group, item }
-            }
-        } else if (media.item.path === media_path) {
-            return { playing: media, id }
-        }
-    }
-    return undefined
-}
-
 /** Query MPV for its current state and match the playing file against the library. */
-export const getStatus = async (mpv: NodeMpv, library: Library, ytdlEnabled: boolean): Promise<Status> => {
+export const getStatus = async (mpv: NodeMpv, lookup: (media_path: string) => PlayingLocation | undefined, ytdlEnabled: boolean): Promise<Status> => {
     const results = await Promise.allSettled([
         mpv.getProperty('path') as Promise<string>,
         mpv.getProperty('core-idle') as Promise<boolean>,
@@ -46,8 +32,8 @@ export const getStatus = async (mpv: NodeMpv, library: Library, ytdlEnabled: boo
 
     const tracks: TrackListEntry[] = Array.isArray(trackList) ? trackList : []
 
-    // Media that is not in the library (YouTube, or a file removed by a rescan) is reported as a synthetic single
-    const location = findInLibrary(library, media_path) ?? {
+    // Media that is not in the library (YouTube, or a file removed by a rescan) is reported as external media
+    const location = lookup(media_path) ?? {
         playing: {
             name: ytdlEnabled && media_path.startsWith(YOUTUBE_PREFIX) ? `YouTube (${media_path})` : path.basename(media_path),
             item: { path: media_path },

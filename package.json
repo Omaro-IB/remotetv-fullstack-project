@@ -2,6 +2,9 @@
   "name": "remotetv",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
   "workspaces": [
     "shared",
     "back",
