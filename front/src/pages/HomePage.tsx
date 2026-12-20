@@ -1,4 +1,4 @@
-import { isCollection, isPlaying, type PlayingStatus } from "@remotetv/shared/client";
+import { isCollection, isLibraryEntry, isPlaying, type PlayingStatus } from "@remotetv/shared/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -7,7 +7,7 @@ import { MdOutlineSubtitles, MdRefresh } from "react-icons/md";
 import { FaAngleRight, FaBackward, FaForward, FaPause, FaPlay, FaVolumeDown } from "react-icons/fa";
 import { SlSpeech } from "react-icons/sl";
 import Slider from "@mui/material/Slider";
-import { getImgUrl } from "../api/client";
+import { collectionImgUrl, itemImgUrl } from "../api/client";
 import { useCycleAudio, usePlayPause, useSeek, useSkip, useStop, useToggleSub, useVolume } from "../api/mutations";
 import { queryKeys, statusQuery } from "../api/queries";
 import { formatClock, formatDuration, formatEpisodeString, parseMediaFilename } from "../lib/format";
@@ -47,16 +47,14 @@ const TimeSelector = ({dark, onCloseClick, maxMinutes, minutes, seconds, onMinut
 
 /** Everything the player displays, derived from a PlayingStatus. */
 const describePlaying = (status: PlayingStatus, dark: boolean) => {
-    const {playing, id, group, item} = status
+    const {playing, group, item} = status
     const placeholder = dark ? '/unknown_img_dark.png' : '/unknown_img.png'
 
     if (isCollection(playing) && group !== undefined && item !== undefined) {
         const thisItem = playing.items[group]?.[item]
         let image = placeholder
-        if (id !== undefined) {
-            if (thisItem?.img !== undefined) image = getImgUrl(id, group, item)
-            else if (playing.global_img !== undefined) image = getImgUrl(id)
-        }
+        if (thisItem?.img !== undefined) image = itemImgUrl(thisItem.id)
+        else if (playing.global_img !== undefined) image = collectionImgUrl(playing.id)
         return {
             title: playing.name,
             groupLabel: playing.group_labels[group],
@@ -68,12 +66,13 @@ const describePlaying = (status: PlayingStatus, dark: boolean) => {
         }
     }
 
-    const thisItem = isCollection(playing) ? undefined : playing.item
+    // A single from the library, or external media (e.g. YouTube) whose item only has a path
+    const thisItem = isCollection(playing) || !isLibraryEntry(playing) ? undefined : playing.item
     return {
         title: playing.name,
         groupLabel: undefined,
         itemLabel: undefined,
-        image: thisItem?.img !== undefined && id !== undefined ? getImgUrl(id) : placeholder,
+        image: thisItem?.img !== undefined ? itemImgUrl(thisItem.id) : placeholder,
         sub: thisItem?.sub,
         details: thisItem?.text ?? "",
         episodeName: thisItem?.episode_name ?? "",
