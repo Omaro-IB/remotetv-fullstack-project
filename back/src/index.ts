@@ -1,4 +1,4 @@
-import { API_PORT, isCollection, type Item, type ScanStatus } from '@remotetv/shared'
+import { API_PORT, type ScanStatus } from '@remotetv/shared'
 import cors from 'cors'
 import express, { type Request, type Response } from 'express'
 import mpvAPI from 'node-mpv'
@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import pathlib from 'node:path'
 import { parseCli } from './cli.js'
+import { LibraryDb } from './db.js'
 import { createLibrary } from './librarylib.js'
 import { getStatus as queryStatus, mpvErrcode } from './mpv.js'
 
@@ -15,7 +16,16 @@ if (parsed_args === undefined) {  // invalid or missing CLI arguments
     process.exit()
 }
 const args = parsed_args
-let scan = createLibrary(args.collections_dirs, args.single_dirs, args.library_dirs)
+const db = new LibraryDb()
+let scanStatus: ScanStatus = { warnings: [], errors: [] }
+
+/** Scan the library directories/files into the database, keeping only the scanner's warnings and errors in memory. */
+const rescan = () => {
+    const { library, warnings, errors } = createLibrary(args.collections_dirs, args.single_dirs, args.library_dirs)
+    db.replaceLibrary(library)
+    scanStatus = { warnings, errors }
+}
+rescan()
 
 const mpv_args = ['--fullscreen']
 if (args.ytdl_path !== null) {
@@ -31,7 +41,7 @@ app.disable('etag')
 // END: App initialization
 
 // BEGIN: Helpers
-const getStatus = () => queryStatus(mpv, scan.library, args.ytdl_path !== null)
+const getStatus = () => queryStatus(mpv, path => db.findPlayingByPath(path), args.ytdl_path !== null)
 
 const logError = (route: string, error: unknown) => {
     console.log(`[remotetv]: ${route} error log:`)
@@ -93,21 +103,24 @@ app.get('/init', (_req, res) => {
         })
 })
 
-// List library
-app.get('/ls/', (_req, res) => {
-    res.status(200).json(scan.library)
+// List library, one page at a time: GET /ls?page=N&q=search
+app.get('/ls/', (req, res) => {
+    const { page: pageParam, q } = req.query
+    const page = pageParam === undefined ? 0 : toIndex(typeof pageParam === 'string' ? pageParam : undefined)
+    if (page === undefined) {res.status(400).send('page must be a non-negative integer'); return}
+    if (q !== undefined && typeof q !== 'string') {res.status(400).send('q must be a single string'); return}
+    res.status(200).json(db.getLibraryPage(page, q ?? ''))
 })
 
 // Rescan
 app.get('/rescan/', (_req, res) => {
-    scan = createLibrary(args.collections_dirs, args.single_dirs, args.library_dirs)
-    res.status(200).json(scan.library)
+    rescan()
+    res.status(200).json(scanStatus)
 })
 
 // Get scanner errors and warnings
 app.get('/scanstatus', (_req, res) => {
-    const body: ScanStatus = { warnings: scan.warnings, errors: scan.errors }
-    res.status(200).json(body)
+    res.status(200).json(scanStatus)
 })
 
 // Get current playing status
@@ -117,50 +130,33 @@ app.get('/status', (_req, res) => {
         .catch((error: unknown) => {logError('/status/', error); res.status(500).send('Error getting status; see logs for more details')})
 })
 
-// Get image of a single, or global image of a collection
-app.get('/image/:i0', (req, res) => {
-    const media = scan.library[toIndex(req.params.i0) ?? -1]
-    if (media === undefined) {res.status(400).send(`invalid index ${req.params.i0}`); return}
-    const img = isCollection(media) ? media.global_img : media.item.img
-    if (img === undefined) {res.status(404).send('No image found for this single'); return}
-    sendImage(res, `/image/${req.params.i0}`, img)
+// Get image of an item (a single's item or an item in a collection)
+app.get('/image/item/:id', (req, res) => {
+    const id = toIndex(req.params.id)
+    const item = id === undefined ? undefined : db.getItem(id)
+    if (item === undefined) {res.status(400).send(`invalid item id ${req.params.id}`); return}
+    if (item.img === undefined) {res.status(404).send('No image found for this item'); return}
+    sendImage(res, `/image/item/${id}`, item.img)
 })
 
-// Get image of an item in a collection
-app.get('/image/:i0/:i1/:i2', (req, res) => {
-    const { i0, i1, i2 } = req.params
-    const media = scan.library[toIndex(i0) ?? -1]
-    const item = media !== undefined && isCollection(media) ? media.items[toIndex(i1) ?? -1]?.[toIndex(i2) ?? -1] : undefined
-    if (item === undefined) {res.status(400).send(`invalid indices ${i0}, ${i1}, ${i2}`); return}
-    if (item.img === undefined) {res.status(404).send('No image found for this collection'); return}
-    sendImage(res, `/image/${i0}/${i1}/${i2}`, item.img)
+// Get global image of a collection
+app.get('/image/collection/:id', (req, res) => {
+    const id = toIndex(req.params.id)
+    const collection = id === undefined ? { found: false } : db.getCollectionImg(id)
+    if (!collection.found) {res.status(400).send(`invalid collection id ${req.params.id}`); return}
+    if (collection.img === undefined) {res.status(404).send('No image found for this collection'); return}
+    sendImage(res, `/image/collection/${id}`, collection.img)
 })
 // END: Endpoints for info
 
 
 // BEGIN: Endpoints for controls
-// Load a media by ID (index for single, or 3 comma-separated indices for collection)
+// Load a media by item id (a single's item or an item in a collection)
 app.get('/load/:id', (req, res) => {
     const { id } = req.params
-    let item: Item | undefined
-
-    if (id.includes(',')) {  // load a collection item
-        const parts = id.split(',')
-        if (parts.length !== 3) {res.status(400).send(`expected 3 indices, not ${parts.length}`); return}
-        const invalid = parts.find(p => toIndex(p) === undefined)
-        if (invalid !== undefined) {res.status(400).send(`${invalid} is not a valid positive integer`); return}
-        const [i0, i1, i2] = parts.map(p => toIndex(p) as number) as [number, number, number]
-
-        const media = scan.library[i0]
-        item = media !== undefined && isCollection(media) ? media.items[i1]?.[i2] : undefined
-        if (item === undefined) {res.status(400).send(`invalid indices ${i0}, ${i1}, ${i2}`); return}
-    } else {  // load a single
-        const index = toIndex(id)
-        const media = index === undefined ? undefined : scan.library[index]
-        if (media === undefined) {res.status(400).send(`${id} is not a valid index`); return}
-        if (isCollection(media)) {res.status(400).send(`invalid index ${index}`); return}
-        item = media.item
-    }
+    const itemId = toIndex(id)
+    const item = itemId === undefined ? undefined : db.getItem(itemId)
+    if (item === undefined) {res.status(400).send(`${id} is not a valid item id`); return}
 
     const { path, sub } = item
     if (sub !== undefined) prepareSubtitles(path, sub)

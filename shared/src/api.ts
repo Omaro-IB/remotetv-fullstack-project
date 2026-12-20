@@ -1,4 +1,4 @@
-import type { Collection, Item, LibraryEntry, Single } from './schemas.js'
+import type { Collection, Item, Single } from './schemas.js'
 
 /** Port the backend HTTP server listens on. */
 export const API_PORT = 8945
@@ -41,11 +41,9 @@ export interface IdleStatus {
 export interface PlayingStatus {
     /**
      * The library entry that is playing. For media not in the library (e.g. YouTube) this is
-     * a synthetic Single whose `item` only has a `path`.
+     * an ExternalMedia (no `id`) whose `item` only has a `path`.
      */
-    playing: LibraryEntry
-    /** Index of `playing` in the library (absent for media not in the library). */
-    id?: number
+    playing: ApiLibraryEntry | ExternalMedia
     /** Group index within a collection. */
     group?: number
     /** Item index within the group. */
