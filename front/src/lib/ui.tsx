@@ -11,8 +11,13 @@ interface UiContextValue {
 
 const UiContext = createContext<UiContextValue | null>(null)
 
+const darkQuery = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null
+
 export const UiProvider = ({ children }: { children: ReactNode }) => {
-    const [dark, setDark] = useState(false)
+    // Start from the device's color scheme; the navbar toggle can still override it
+    const [dark, setDark] = useState(() => darkQuery?.matches ?? false)
     const [errorMessage, setErrorMessage] = useState('')
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -23,6 +28,14 @@ export const UiProvider = ({ children }: { children: ReactNode }) => {
         if (time !== -1) timer.current = setTimeout(() => setErrorMessage(''), time)
     }, [])
     useEffect(() => () => clearTimeout(timer.current), [])
+
+    // Follow the device when its color scheme changes while the page is open
+    useEffect(() => {
+        if (darkQuery === null) return
+        const onChange = (e: MediaQueryListEvent) => setDark(e.matches)
+        darkQuery.addEventListener('change', onChange)
+        return () => darkQuery.removeEventListener('change', onChange)
+    }, [])
 
     const value = useMemo(() => ({ dark, toggleDark, errorMessage, displayMessage }), [dark, toggleDark, errorMessage, displayMessage])
     return <UiContext.Provider value={value}>{children}</UiContext.Provider>
