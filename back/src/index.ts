@@ -61,9 +61,18 @@ const toNumber = (value: string | undefined): number | undefined => {
     return Number.isFinite(n) && n >= 0 ? n : undefined
 }
 
+/** Codes raised when the client goes away mid-transfer (e.g. the browser cancels an image load); nothing to report. */
+const CLIENT_GONE = new Set(['ECONNABORTED', 'ECONNRESET', 'EPIPE'])
+
 const sendImage = (res: Response, route: string, img: string) => {
     res.status(200).sendFile(img, {}, err => {
-        if (err) logError(route, err)
+        if (!err) return
+        const code = (err as NodeJS.ErrnoException).code
+        if (code !== undefined && CLIENT_GONE.has(code)) return
+        logError(route, err)
+        // With a callback, Express leaves the response to us: end it so the request doesn't hang
+        if (!res.headersSent) res.status(code === 'ENOENT' ? 404 : 500).send('Could not read image file')
+        else res.end()
     })
 }
 
